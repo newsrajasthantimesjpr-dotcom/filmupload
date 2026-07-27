@@ -189,12 +189,14 @@ export function UploadPage() {
     if (!validate()) return;
     if (!posterFile || !videoFile) return;
 
+    const year = Number.parseInt(releaseYear, 10);
+
     try {
       const id = await uploadFilm.mutateAsync({
         title: title.trim(),
         description: description.trim(),
         genre,
-        releaseYear: BigInt(Number.parseInt(releaseYear, 10)),
+        releaseYear: BigInt(year),
         posterFile,
         videoFile,
         onPosterProgress: setPosterProgress,
@@ -204,8 +206,9 @@ export function UploadPage() {
       setTimeout(() => {
         void navigate({ to: "/film/$id", params: { id: id.toString() } });
       }, 2000);
-    } catch {
-      // error shown via uploadFilm.isError
+    } catch (error) {
+      // Surfaced in the UI through uploadFilm.isError; logged for diagnostics.
+      console.error("Film upload failed:", error);
     }
   };
 

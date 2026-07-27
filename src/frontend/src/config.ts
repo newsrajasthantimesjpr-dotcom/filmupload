@@ -38,9 +38,13 @@ export async function loadConfig(): Promise<Config> {
   const baseUrl = envBaseUrl.endsWith("/") ? envBaseUrl : `${envBaseUrl}/`;
   try {
     const response = await fetch(`${baseUrl}env.json`);
+    if (!response.ok) {
+      throw new Error(
+        `Failed to fetch ${baseUrl}env.json: ${response.status} ${response.statusText}`,
+      );
+    }
     const config = (await response.json()) as JsonConfig;
     if (!backendCanisterId && config.backend_canister_id === "undefined") {
-      console.error("CANISTER_ID_BACKEND is not set");
       throw new Error("CANISTER_ID_BACKEND is not set");
     }
 
@@ -63,11 +67,17 @@ export async function loadConfig(): Promise<Config> {
     };
     configCache = fullConfig;
     return fullConfig;
-  } catch {
+  } catch (error) {
     if (!backendCanisterId) {
-      console.error("CANISTER_ID_BACKEND is not set");
-      throw new Error("CANISTER_ID_BACKEND is not set");
+      throw new Error(
+        "Unable to load application configuration and CANISTER_ID_BACKEND is not set",
+        { cause: error },
+      );
     }
+    console.warn(
+      "Falling back to default configuration after failing to load env.json:",
+      error,
+    );
     const fallbackConfig = {
       backend_host: undefined,
       backend_canister_id: backendCanisterId,
@@ -111,8 +121,8 @@ async function maybeLoadMockBackend(): Promise<backendInterface | null> {
     };
 
     return mod.mockBackend ?? null;
-  } catch {
-    return null;
+  } catch (error) {
+    throw new Error("Failed to load mock backend", { cause: error });
   }
 }
 
@@ -132,11 +142,11 @@ export async function createActorWithConfig(
     host: config.backend_host,
   });
   if (config.backend_host?.includes("localhost")) {
-    await agent.fetchRootKey().catch((err) => {
-      console.warn(
+    await agent.fetchRootKey().catch((err: unknown) => {
+      throw new Error(
         "Unable to fetch root key. Check to ensure that your local replica is running",
+        { cause: err },
       );
-      console.error(err);
     });
   }
   const actorOptions = {
