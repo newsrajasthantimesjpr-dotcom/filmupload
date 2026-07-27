@@ -1,4 +1,5 @@
 import Map "mo:core/Map";
+import Array "mo:core/Array";
 import Nat "mo:core/Nat";
 import Text "mo:core/Text";
 import Iter "mo:core/Iter";
@@ -42,10 +43,54 @@ actor {
   let films = Map.empty<FilmId, Film>();
   var nextFilmId = 1;
 
+  // Input validation limits
+  let MAX_TITLE_LENGTH = 200;
+  let MAX_DESCRIPTION_LENGTH = 5_000;
+  let MIN_RELEASE_YEAR = 1888;
+  let MAX_RELEASE_YEAR = 2_100;
+  let ALLOWED_GENRES = [
+    "Action",
+    "Drama",
+    "Comedy",
+    "Horror",
+    "Sci-Fi",
+    "Romance",
+    "Documentary",
+    "Thriller",
+    "Animation",
+    "Other",
+  ];
+
+  func isValidGenre(genre : Text) : Bool {
+    ALLOWED_GENRES.find(func(g : Text) : Bool { g == genre }) != null;
+  };
+
   // Functions
   public shared ({ caller }) func uploadFilm(title : Text, description : Text, genre : Text, releaseYear : Nat, poster : Storage.ExternalBlob, video : Storage.ExternalBlob) : async FilmId {
     if (not AccessControl.hasPermission(accessControlState, caller, #user)) {
       Runtime.trap("Unauthorized: Only users can upload films");
+    };
+
+    let titleSize = Text.size(title);
+    let descriptionSize = Text.size(description);
+
+    if (titleSize == 0) {
+      Runtime.trap("Validation error: Title is required");
+    };
+    if (titleSize > MAX_TITLE_LENGTH) {
+      Runtime.trap("Validation error: Title exceeds maximum length");
+    };
+    if (descriptionSize == 0) {
+      Runtime.trap("Validation error: Description is required");
+    };
+    if (descriptionSize > MAX_DESCRIPTION_LENGTH) {
+      Runtime.trap("Validation error: Description exceeds maximum length");
+    };
+    if (not isValidGenre(genre)) {
+      Runtime.trap("Validation error: Invalid genre");
+    };
+    if (releaseYear < MIN_RELEASE_YEAR or releaseYear > MAX_RELEASE_YEAR) {
+      Runtime.trap("Validation error: Release year is out of range");
     };
 
     let filmId = nextFilmId;

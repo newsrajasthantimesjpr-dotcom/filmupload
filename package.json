@@ -14,5 +14,12 @@
   },
   "devDependencies": {
     "sharp": "^0.34.4"
+  },
+  "pnpm": {
+    "overrides": {
+      "seroval": "1.5.5",
+      "seroval-plugins": "1.5.5",
+      "lodash": "4.18.0"
+    }
   }
 }
