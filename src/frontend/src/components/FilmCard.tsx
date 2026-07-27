@@ -2,28 +2,15 @@ import { Link } from "@tanstack/react-router";
 import { Calendar, Play } from "lucide-react";
 import { motion } from "motion/react";
 import type { Film } from "../backend";
+import { GenreBadge } from "./GenreBadge";
 
 interface FilmCardProps {
   film: Film;
   index: number;
 }
 
-const GENRE_COLORS: Record<string, string> = {
-  Action: "text-orange-300 bg-orange-300/10 border-orange-300/20",
-  Drama: "text-blue-300 bg-blue-300/10 border-blue-300/20",
-  Comedy: "text-yellow-300 bg-yellow-300/10 border-yellow-300/20",
-  Horror: "text-red-400 bg-red-400/10 border-red-400/20",
-  "Sci-Fi": "text-cyan-300 bg-cyan-300/10 border-cyan-300/20",
-  Romance: "text-pink-300 bg-pink-300/10 border-pink-300/20",
-  Documentary: "text-green-300 bg-green-300/10 border-green-300/20",
-  Thriller: "text-purple-300 bg-purple-300/10 border-purple-300/20",
-  Animation: "text-teal-300 bg-teal-300/10 border-teal-300/20",
-  Other: "text-gray-300 bg-gray-300/10 border-gray-300/20",
-};
-
 export function FilmCard({ film, index }: FilmCardProps) {
   const posterUrl = film.poster.getDirectURL();
-  const genreClass = GENRE_COLORS[film.genre] ?? GENRE_COLORS.Other;
   const ocid = `browse.item.${index + 1}`;
 
   return (
@@ -58,11 +45,7 @@ export function FilmCard({ film, index }: FilmCardProps) {
 
             {/* Genre badge */}
             <div className="absolute top-2 left-2">
-              <span
-                className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[10px] font-medium tracking-wide backdrop-blur-sm ${genreClass}`}
-              >
-                {film.genre}
-              </span>
+              <GenreBadge genre={film.genre} className="gap-1 tracking-wide" />
             </div>
           </div>
 

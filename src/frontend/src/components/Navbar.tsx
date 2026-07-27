@@ -2,7 +2,38 @@ import { Button } from "@/components/ui/button";
 import { Link, useLocation } from "@tanstack/react-router";
 import { Film, Loader2, LogIn, LogOut, Upload } from "lucide-react";
 import { motion } from "motion/react";
+import type { ReactNode } from "react";
 import { useInternetIdentity } from "../hooks/useInternetIdentity";
+
+function NavLink({
+  to,
+  ocid,
+  isActive,
+  children,
+}: {
+  to: "/" | "/upload";
+  ocid: string;
+  isActive: boolean;
+  children: ReactNode;
+}) {
+  return (
+    <Link
+      to={to}
+      data-ocid={ocid}
+      className={`relative flex items-center gap-1.5 rounded-md px-3 py-2 text-sm font-medium transition-colors ${
+        isActive ? "text-gold" : "text-muted-foreground hover:text-foreground"
+      }`}
+    >
+      {isActive && (
+        <motion.span
+          layoutId="nav-indicator"
+          className="absolute inset-0 rounded-md bg-gold/10"
+        />
+      )}
+      {children}
+    </Link>
+  );
+}
 
 export function Navbar() {
   const { identity, login, clear, isLoggingIn, isInitializing } =
@@ -40,44 +71,20 @@ export function Navbar() {
 
         {/* Navigation */}
         <nav className="flex items-center gap-1">
-          <Link
-            to="/"
-            data-ocid="nav.browse_link"
-            className={`relative flex items-center gap-1.5 rounded-md px-3 py-2 text-sm font-medium transition-colors ${
-              isActive("/")
-                ? "text-gold"
-                : "text-muted-foreground hover:text-foreground"
-            }`}
-          >
-            {isActive("/") && (
-              <motion.span
-                layoutId="nav-indicator"
-                className="absolute inset-0 rounded-md bg-gold/10"
-              />
-            )}
+          <NavLink to="/" ocid="nav.browse_link" isActive={isActive("/")}>
             <span className="relative z-10">Browse</span>
-          </Link>
+          </NavLink>
 
           {/* Upload link — always visible, disabled when not logged in */}
           {isLoggedIn ? (
-            <Link
+            <NavLink
               to="/upload"
-              data-ocid="nav.upload_link"
-              className={`relative flex items-center gap-1.5 rounded-md px-3 py-2 text-sm font-medium transition-colors ${
-                isActive("/upload")
-                  ? "text-gold"
-                  : "text-muted-foreground hover:text-foreground"
-              }`}
+              ocid="nav.upload_link"
+              isActive={isActive("/upload")}
             >
-              {isActive("/upload") && (
-                <motion.span
-                  layoutId="nav-indicator"
-                  className="absolute inset-0 rounded-md bg-gold/10"
-                />
-              )}
               <Upload className="relative z-10 h-3.5 w-3.5" />
               <span className="relative z-10">Upload</span>
-            </Link>
+            </NavLink>
           ) : (
             <span
               title="Sign in to upload"
