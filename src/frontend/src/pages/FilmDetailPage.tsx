@@ -24,6 +24,7 @@ import {
   User,
 } from "lucide-react";
 import { motion } from "motion/react";
+import { toast } from "sonner";
 import { useInternetIdentity } from "../hooks/useInternetIdentity";
 import {
   useDeleteFilm,
@@ -61,8 +62,16 @@ export function FilmDetailPage() {
 
   const handleDelete = async () => {
     if (!filmId) return;
-    await deleteFilm.mutateAsync(filmId);
-    void navigate({ to: "/" });
+    try {
+      await deleteFilm.mutateAsync(filmId);
+      void navigate({ to: "/" });
+    } catch (error) {
+      toast.error(
+        error instanceof Error
+          ? error.message
+          : "Failed to delete film. Please try again.",
+      );
+    }
   };
 
   if (isLoading) {

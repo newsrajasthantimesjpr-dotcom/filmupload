@@ -248,15 +248,15 @@ export function InternetIdentityProvider({
           const loadedIdentity = existingClient.getIdentity();
           setIdentity(loadedIdentity);
         }
+        setStatus("idle");
       } catch (unknownError) {
+        if (cancelled) return;
         setStatus("loginError");
         setError(
           unknownError instanceof Error
             ? unknownError
             : new Error("Initialization failed"),
         );
-      } finally {
-        if (!cancelled) setStatus("idle");
       }
     })();
     return () => {

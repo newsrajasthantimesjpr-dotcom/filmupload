@@ -2,11 +2,27 @@ import { Button } from "@/components/ui/button";
 import { Link, useLocation } from "@tanstack/react-router";
 import { Film, Loader2, LogIn, LogOut, Upload } from "lucide-react";
 import { motion } from "motion/react";
+import { useEffect } from "react";
+import { toast } from "sonner";
 import { useInternetIdentity } from "../hooks/useInternetIdentity";
 
 export function Navbar() {
-  const { identity, login, clear, isLoggingIn, isInitializing } =
-    useInternetIdentity();
+  const {
+    identity,
+    login,
+    clear,
+    isLoggingIn,
+    isInitializing,
+    isLoginError,
+    loginError,
+  } = useInternetIdentity();
+
+  useEffect(() => {
+    if (isLoginError) {
+      toast.error(loginError?.message ?? "Authentication failed");
+    }
+  }, [isLoginError, loginError]);
+
   const isLoggedIn = !!identity;
   const location = useLocation();
   const pathname = location.pathname;

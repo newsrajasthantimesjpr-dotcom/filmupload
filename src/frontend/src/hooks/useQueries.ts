@@ -1,51 +1,79 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import {
+  type UseQueryResult,
+  useMutation,
+  useQuery,
+  useQueryClient,
+} from "@tanstack/react-query";
 import type { Film, FilmId } from "../backend";
 import { ExternalBlob } from "../backend";
 import { useActor } from "./useActor";
 
+const ACTOR_UNAVAILABLE =
+  "Could not connect to the backend. Please reload the page and try again.";
+
+// The actor query is a dependency of every backend call, so its failure must be
+// reported through the dependent query instead of leaving it stuck loading.
+function withActorError<T>(
+  query: UseQueryResult<T, Error>,
+  actorError: Error | null,
+) {
+  if (!actorError) return query;
+  return {
+    ...query,
+    isLoading: false,
+    isPending: false,
+    isError: true,
+    error: actorError,
+  };
+}
+
 export function useGetAllFilms() {
-  const { actor, isFetching } = useActor();
-  return useQuery<Film[]>({
+  const { actor, isFetching, error: actorError } = useActor();
+  const query = useQuery<Film[]>({
     queryKey: ["films"],
     queryFn: async () => {
-      if (!actor) return [];
+      if (!actor) throw new Error(ACTOR_UNAVAILABLE);
       return actor.getAllFilms();
     },
     enabled: !!actor && !isFetching,
   });
+  return withActorError(query, actorError);
 }
 
 export function useGetFilm(id: FilmId | null) {
-  const { actor, isFetching } = useActor();
-  return useQuery<Film>({
+  const { actor, isFetching, error: actorError } = useActor();
+  const query = useQuery<Film>({
     queryKey: ["film", id?.toString()],
     queryFn: async () => {
-      if (!actor || id === null) throw new Error("No actor or id");
+      if (!actor) throw new Error(ACTOR_UNAVAILABLE);
+      if (id === null) throw new Error("No film id provided");
       return actor.getFilm(id);
     },
     enabled: !!actor && !isFetching && id !== null,
   });
+  return withActorError(query, actorError);
 }
 
 export function useIsCallerAdmin() {
-  const { actor, isFetching } = useActor();
-  return useQuery<boolean>({
+  const { actor, isFetching, error: actorError } = useActor();
+  const query = useQuery<boolean>({
     queryKey: ["isAdmin"],
     queryFn: async () => {
-      if (!actor) return false;
+      if (!actor) throw new Error(ACTOR_UNAVAILABLE);
       return actor.isCallerAdmin();
     },
     enabled: !!actor && !isFetching,
   });
+  return withActorError(query, actorError);
 }
 
 export function useDeleteFilm() {
-  const { actor } = useActor();
+  const { actor, error: actorError } = useActor();
   const queryClient = useQueryClient();
 
   return useMutation({
     mutationFn: async (id: FilmId) => {
-      if (!actor) throw new Error("Not authenticated");
+      if (!actor) throw actorError ?? new Error(ACTOR_UNAVAILABLE);
       await actor.deleteFilm(id);
     },
     onSuccess: () => {
@@ -66,12 +94,12 @@ export interface UploadFilmParams {
 }
 
 export function useUploadFilm() {
-  const { actor } = useActor();
+  const { actor, error: actorError } = useActor();
   const queryClient = useQueryClient();
 
   return useMutation({
     mutationFn: async (params: UploadFilmParams): Promise<FilmId> => {
-      if (!actor) throw new Error("Not authenticated");
+      if (!actor) throw actorError ?? new Error(ACTOR_UNAVAILABLE);
 
       const [posterBytes, videoBytes] = await Promise.all([
         params.posterFile.arrayBuffer().then((b) => new Uint8Array(b)),
