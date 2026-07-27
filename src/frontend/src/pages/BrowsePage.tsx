@@ -1,182 +1,24 @@
-import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Link } from "@tanstack/react-router";
-import {
-  AlertCircle,
-  Clapperboard,
-  Film,
-  LogIn,
-  Search,
-  Upload,
-} from "lucide-react";
+import { Clapperboard, Film, LogIn, Search, Upload } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
 import { useMemo, useRef, useState } from "react";
 import type { Film as FilmType } from "../backend";
+import { ErrorAlert } from "../components/ErrorAlert";
 import { FilmCard, FilmCardSkeleton } from "../components/FilmCard";
+import { GenreBadge } from "../components/GenreBadge";
 import { useInternetIdentity } from "../hooks/useInternetIdentity";
 import { useGetAllFilms } from "../hooks/useQueries";
-
-// Sample films for initial display when backend has no content
-const SAMPLE_FILMS: FilmType[] = [
-  {
-    id: BigInt(1),
-    title: "Beyond the Horizon",
-    genre: "Sci-Fi",
-    releaseYear: BigInt(2024),
-    description:
-      "An epic journey to the edge of the known universe. One crew, one mission, no return.",
-    uploadedBy: null as never,
-    createdAt: BigInt(Date.now()),
-    poster: {
-      getDirectURL: () =>
-        "/assets/generated/poster-beyond-horizon.dim_400x560.jpg",
-      getBytes: async () => new Uint8Array(),
-      withUploadProgress: () => ({}) as never,
-    } as never,
-    video: {
-      getDirectURL: () => "",
-      getBytes: async () => new Uint8Array(),
-      withUploadProgress: () => ({}) as never,
-    } as never,
-  },
-  {
-    id: BigInt(2),
-    title: "Dark City Reckoning",
-    genre: "Thriller",
-    releaseYear: BigInt(2023),
-    description:
-      "A seasoned detective follows a trail of cryptic clues through rain-soaked streets into a conspiracy that goes to the top.",
-    uploadedBy: null as never,
-    createdAt: BigInt(Date.now()),
-    poster: {
-      getDirectURL: () => "/assets/generated/poster-dark-city.dim_400x560.jpg",
-      getBytes: async () => new Uint8Array(),
-      withUploadProgress: () => ({}) as never,
-    } as never,
-    video: {
-      getDirectURL: () => "",
-      getBytes: async () => new Uint8Array(),
-      withUploadProgress: () => ({}) as never,
-    } as never,
-  },
-  {
-    id: BigInt(3),
-    title: "The Firefly Forest",
-    genre: "Animation",
-    releaseYear: BigInt(2024),
-    description:
-      "A young girl discovers a magical forest where glowing fireflies hold the secret to saving her family.",
-    uploadedBy: null as never,
-    createdAt: BigInt(Date.now()),
-    poster: {
-      getDirectURL: () =>
-        "/assets/generated/poster-firefly-forest.dim_400x560.jpg",
-      getBytes: async () => new Uint8Array(),
-      withUploadProgress: () => ({}) as never,
-    } as never,
-    video: {
-      getDirectURL: () => "",
-      getBytes: async () => new Uint8Array(),
-      withUploadProgress: () => ({}) as never,
-    } as never,
-  },
-  {
-    id: BigInt(4),
-    title: "Ocean's Fury",
-    genre: "Documentary",
-    releaseYear: BigInt(2023),
-    description:
-      "Witness the raw power of nature as oceanographers risk everything to document the world's deadliest waves.",
-    uploadedBy: null as never,
-    createdAt: BigInt(Date.now()),
-    poster: {
-      getDirectURL: () => "/assets/generated/poster-ocean-fury.dim_400x560.jpg",
-      getBytes: async () => new Uint8Array(),
-      withUploadProgress: () => ({}) as never,
-    } as never,
-    video: {
-      getDirectURL: () => "",
-      getBytes: async () => new Uint8Array(),
-      withUploadProgress: () => ({}) as never,
-    } as never,
-  },
-  {
-    id: BigInt(5),
-    title: "The Last Dance",
-    genre: "Romance",
-    releaseYear: BigInt(2024),
-    description:
-      "Two strangers meet on a rooftop in Paris and share one unforgettable night that will change both their lives.",
-    uploadedBy: null as never,
-    createdAt: BigInt(Date.now()),
-    poster: {
-      getDirectURL: () => "/assets/generated/poster-last-dance.dim_400x560.jpg",
-      getBytes: async () => new Uint8Array(),
-      withUploadProgress: () => ({}) as never,
-    } as never,
-    video: {
-      getDirectURL: () => "",
-      getBytes: async () => new Uint8Array(),
-      withUploadProgress: () => ({}) as never,
-    } as never,
-  },
-  {
-    id: BigInt(6),
-    title: "Temple of the Dark",
-    genre: "Horror",
-    releaseYear: BigInt(2023),
-    description:
-      "An expedition team uncovers an ancient temple in the Amazon, releasing something that should have stayed buried.",
-    uploadedBy: null as never,
-    createdAt: BigInt(Date.now()),
-    poster: {
-      getDirectURL: () =>
-        "/assets/generated/poster-temple-dark.dim_400x560.jpg",
-      getBytes: async () => new Uint8Array(),
-      withUploadProgress: () => ({}) as never,
-    } as never,
-    video: {
-      getDirectURL: () => "",
-      getBytes: async () => new Uint8Array(),
-      withUploadProgress: () => ({}) as never,
-    } as never,
-  },
-];
-
-const GENRES = [
-  "All",
-  "Action",
-  "Drama",
-  "Comedy",
-  "Horror",
-  "Sci-Fi",
-  "Romance",
-  "Documentary",
-  "Thriller",
-  "Animation",
-  "Other",
-];
-
-const GENRE_COLORS: Record<string, string> = {
-  Action: "text-orange-300 bg-orange-300/10 border-orange-300/20",
-  Drama: "text-blue-300 bg-blue-300/10 border-blue-300/20",
-  Comedy: "text-yellow-300 bg-yellow-300/10 border-yellow-300/20",
-  Horror: "text-red-400 bg-red-400/10 border-red-400/20",
-  "Sci-Fi": "text-cyan-300 bg-cyan-300/10 border-cyan-300/20",
-  Romance: "text-pink-300 bg-pink-300/10 border-pink-300/20",
-  Documentary: "text-green-300 bg-green-300/10 border-green-300/20",
-  Thriller: "text-purple-300 bg-purple-300/10 border-purple-300/20",
-  Animation: "text-teal-300 bg-teal-300/10 border-teal-300/20",
-  Other: "text-gray-300 bg-gray-300/10 border-gray-300/20",
-};
+import { ALL_GENRES, GENRE_FILTERS } from "../lib/genres";
+import { SAMPLE_FILMS } from "../lib/sampleFilms";
 
 export function BrowsePage() {
   const { data: backendFilms, isLoading, isError, error } = useGetAllFilms();
   const { identity } = useInternetIdentity();
   const isLoggedIn = !!identity;
   const [search, setSearch] = useState("");
-  const [activeGenre, setActiveGenre] = useState("All");
+  const [activeGenre, setActiveGenre] = useState(ALL_GENRES);
   const recentScrollRef = useRef<HTMLDivElement>(null);
 
   // Use backend films if available, otherwise sample data
@@ -194,7 +36,7 @@ export function BrowsePage() {
 
   // Genre counts
   const genreCounts = useMemo(() => {
-    const counts: Record<string, number> = { All: allFilms.length };
+    const counts: Record<string, number> = { [ALL_GENRES]: allFilms.length };
     for (const film of allFilms) {
       counts[film.genre] = (counts[film.genre] ?? 0) + 1;
     }
@@ -207,7 +49,8 @@ export function BrowsePage() {
         search === "" ||
         film.title.toLowerCase().includes(search.toLowerCase()) ||
         film.genre.toLowerCase().includes(search.toLowerCase());
-      const matchesGenre = activeGenre === "All" || film.genre === activeGenre;
+      const matchesGenre =
+        activeGenre === ALL_GENRES || film.genre === activeGenre;
       return matchesSearch && matchesGenre;
     });
   }, [allFilms, search, activeGenre]);
@@ -305,51 +148,43 @@ export function BrowsePage() {
                 className="flex gap-4 overflow-x-auto pb-3 scrollbar-thin"
                 style={{ scrollbarWidth: "thin" }}
               >
-                {recentFilms.map((film, i) => {
-                  const genreClass =
-                    GENRE_COLORS[film.genre] ?? GENRE_COLORS.Other;
-                  return (
-                    <motion.div
-                      key={film.id.toString()}
-                      initial={{ opacity: 0, x: 24 }}
-                      animate={{ opacity: 1, x: 0 }}
-                      transition={{ duration: 0.4, delay: i * 0.08 }}
-                      className="flex-shrink-0 w-64"
+                {recentFilms.map((film, i) => (
+                  <motion.div
+                    key={film.id.toString()}
+                    initial={{ opacity: 0, x: 24 }}
+                    animate={{ opacity: 1, x: 0 }}
+                    transition={{ duration: 0.4, delay: i * 0.08 }}
+                    className="flex-shrink-0 w-64"
+                  >
+                    <Link
+                      to="/film/$id"
+                      params={{ id: film.id.toString() }}
+                      data-ocid={`recent.item.${i + 1}`}
+                      className="group block rounded-lg overflow-hidden border border-border/50 bg-card hover:border-gold/30 transition-all duration-300 hover:shadow-glow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                     >
-                      <Link
-                        to="/film/$id"
-                        params={{ id: film.id.toString() }}
-                        data-ocid={`recent.item.${i + 1}`}
-                        className="group block rounded-lg overflow-hidden border border-border/50 bg-card hover:border-gold/30 transition-all duration-300 hover:shadow-glow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                      >
-                        <div className="relative aspect-video overflow-hidden bg-muted">
-                          <img
-                            src={film.poster.getDirectURL()}
-                            alt={`${film.title} poster`}
-                            className="h-full w-full object-cover object-top transition-transform duration-500 group-hover:scale-105"
-                            loading="lazy"
-                          />
-                          <div className="absolute inset-0 bg-gradient-to-t from-black/60 to-transparent" />
-                          <div className="absolute bottom-2 left-2">
-                            <span
-                              className={`inline-flex items-center rounded-full border px-2 py-0.5 text-[10px] font-medium backdrop-blur-sm ${genreClass}`}
-                            >
-                              {film.genre}
-                            </span>
-                          </div>
+                      <div className="relative aspect-video overflow-hidden bg-muted">
+                        <img
+                          src={film.poster.getDirectURL()}
+                          alt={`${film.title} poster`}
+                          className="h-full w-full object-cover object-top transition-transform duration-500 group-hover:scale-105"
+                          loading="lazy"
+                        />
+                        <div className="absolute inset-0 bg-gradient-to-t from-black/60 to-transparent" />
+                        <div className="absolute bottom-2 left-2">
+                          <GenreBadge genre={film.genre} />
                         </div>
-                        <div className="p-3">
-                          <p className="font-display text-sm font-semibold text-foreground line-clamp-1 group-hover:text-gold transition-colors duration-200">
-                            {film.title}
-                          </p>
-                          <p className="mt-0.5 text-xs text-muted-foreground">
-                            {film.releaseYear.toString()}
-                          </p>
-                        </div>
-                      </Link>
-                    </motion.div>
-                  );
-                })}
+                      </div>
+                      <div className="p-3">
+                        <p className="font-display text-sm font-semibold text-foreground line-clamp-1 group-hover:text-gold transition-colors duration-200">
+                          {film.title}
+                        </p>
+                        <p className="mt-0.5 text-xs text-muted-foreground">
+                          {film.releaseYear.toString()}
+                        </p>
+                      </div>
+                    </Link>
+                  </motion.div>
+                ))}
               </div>
             </motion.div>
           </div>
@@ -374,10 +209,10 @@ export function BrowsePage() {
 
             {/* Genre filter tabs with counts */}
             <div className="flex gap-1.5 overflow-x-auto pb-0.5">
-              {GENRES.map((genre) => {
+              {GENRE_FILTERS.map((genre) => {
                 const genreKey = genre.toLowerCase().replace(/[^a-z0-9]/g, "");
                 const count = genreCounts[genre] ?? 0;
-                const isAll = genre === "All";
+                const isAll = genre === ALL_GENRES;
                 const isActive = activeGenre === genre;
                 const isEmpty = !isAll && count === 0;
                 return (
@@ -421,16 +256,12 @@ export function BrowsePage() {
       <section id="film-grid-section" className="container mx-auto px-4 py-8">
         {/* Error */}
         {isError && (
-          <Alert
-            variant="destructive"
+          <ErrorAlert
+            error={error}
+            fallback="Failed to load films."
             className="mb-6"
-            data-ocid="browse.error_state"
-          >
-            <AlertCircle className="h-4 w-4" />
-            <AlertDescription>
-              {error instanceof Error ? error.message : "Failed to load films."}
-            </AlertDescription>
-          </Alert>
+            ocid="browse.error_state"
+          />
         )}
 
         {/* Loading skeletons */}
@@ -465,17 +296,17 @@ export function BrowsePage() {
                 </div>
                 <div>
                   <p className="font-display text-lg font-semibold text-foreground/70">
-                    {search || activeGenre !== "All"
+                    {search || activeGenre !== ALL_GENRES
                       ? "No films found"
                       : "कोई फिल्म नहीं मिली"}
                   </p>
                   <p className="mt-1 text-sm text-muted-foreground">
-                    {search || activeGenre !== "All"
+                    {search || activeGenre !== ALL_GENRES
                       ? "Try adjusting your search or filters"
                       : "Be the first to upload a film"}
                   </p>
                 </div>
-                {!search && activeGenre === "All" && (
+                {!search && activeGenre === ALL_GENRES && (
                   <div className="mt-2">
                     {isLoggedIn ? (
                       <Button

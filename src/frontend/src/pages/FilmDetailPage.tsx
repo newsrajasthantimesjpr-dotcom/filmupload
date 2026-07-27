@@ -1,4 +1,3 @@
-import { Alert, AlertDescription } from "@/components/ui/alert";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -14,7 +13,6 @@ import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Link, useNavigate, useParams } from "@tanstack/react-router";
 import {
-  AlertCircle,
   ArrowLeft,
   Calendar,
   ChevronRight,
@@ -24,25 +22,15 @@ import {
   User,
 } from "lucide-react";
 import { motion } from "motion/react";
+import { PageBreadcrumb } from "../components/Breadcrumb";
+import { ErrorAlert } from "../components/ErrorAlert";
+import { GenreBadge } from "../components/GenreBadge";
 import { useInternetIdentity } from "../hooks/useInternetIdentity";
 import {
   useDeleteFilm,
   useGetFilm,
   useIsCallerAdmin,
 } from "../hooks/useQueries";
-
-const GENRE_COLORS: Record<string, string> = {
-  Action: "text-orange-300 bg-orange-300/10 border-orange-300/20",
-  Drama: "text-blue-300 bg-blue-300/10 border-blue-300/20",
-  Comedy: "text-yellow-300 bg-yellow-300/10 border-yellow-300/20",
-  Horror: "text-red-400 bg-red-400/10 border-red-400/20",
-  "Sci-Fi": "text-cyan-300 bg-cyan-300/10 border-cyan-300/20",
-  Romance: "text-pink-300 bg-pink-300/10 border-pink-300/20",
-  Documentary: "text-green-300 bg-green-300/10 border-green-300/20",
-  Thriller: "text-purple-300 bg-purple-300/10 border-purple-300/20",
-  Animation: "text-teal-300 bg-teal-300/10 border-teal-300/20",
-  Other: "text-gray-300 bg-gray-300/10 border-gray-300/20",
-};
 
 export function FilmDetailPage() {
   const { id } = useParams({ from: "/film/$id" });
@@ -92,16 +80,11 @@ export function FilmDetailPage() {
   if (isError || !film) {
     return (
       <main className="flex-1 container mx-auto px-4 py-20 max-w-2xl">
-        <Alert variant="destructive" data-ocid="film.error_state">
-          <AlertCircle className="h-4 w-4" />
-          <AlertDescription>
-            {isError
-              ? error instanceof Error
-                ? error.message
-                : "Failed to load film."
-              : "Film not found."}
-          </AlertDescription>
-        </Alert>
+        <ErrorAlert
+          error={isError ? error : undefined}
+          fallback={isError ? "Failed to load film." : "Film not found."}
+          ocid="film.error_state"
+        />
         <Button asChild variant="outline" className="mt-4 border-border/50">
           <Link to="/">
             <ArrowLeft className="mr-2 h-4 w-4" />
@@ -114,21 +97,11 @@ export function FilmDetailPage() {
 
   const posterUrl = film.poster.getDirectURL();
   const videoUrl = film.video.getDirectURL();
-  const genreClass = GENRE_COLORS[film.genre] ?? GENRE_COLORS.Other;
 
   return (
     <main className="flex-1">
       <div className="container mx-auto px-4 py-10 max-w-5xl">
-        {/* Breadcrumb */}
-        <nav className="flex items-center gap-2 text-xs text-muted-foreground mb-6">
-          <Link to="/" className="hover:text-foreground transition-colors">
-            Browse
-          </Link>
-          <ChevronRight className="h-3 w-3" />
-          <span className="text-foreground truncate max-w-[200px]">
-            {film.title}
-          </span>
-        </nav>
+        <PageBreadcrumb current={film.title} />
 
         <motion.div
           initial={{ opacity: 0, y: 16 }}
@@ -145,11 +118,7 @@ export function FilmDetailPage() {
                 className="w-full aspect-[2/3] object-cover"
               />
               <div className="absolute top-3 left-3">
-                <span
-                  className={`inline-flex items-center rounded-full border px-2.5 py-1 text-xs font-medium backdrop-blur-sm ${genreClass}`}
-                >
-                  {film.genre}
-                </span>
+                <GenreBadge genre={film.genre} size="md" />
               </div>
             </div>
 

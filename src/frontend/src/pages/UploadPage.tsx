@@ -1,4 +1,3 @@
-import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -13,9 +12,7 @@ import {
 import { Textarea } from "@/components/ui/textarea";
 import { Link, useNavigate } from "@tanstack/react-router";
 import {
-  AlertCircle,
   CheckCircle2,
-  ChevronRight,
   FileVideo,
   ImageIcon,
   Loader2,
@@ -24,21 +21,18 @@ import {
 } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
 import { useCallback, useRef, useState } from "react";
+import { PageBreadcrumb } from "../components/Breadcrumb";
+import { ErrorAlert, FieldError } from "../components/ErrorAlert";
 import { useInternetIdentity } from "../hooks/useInternetIdentity";
 import { useUploadFilm } from "../hooks/useQueries";
+import { GENRES } from "../lib/genres";
 
-const GENRES = [
-  "Action",
-  "Drama",
-  "Comedy",
-  "Horror",
-  "Sci-Fi",
-  "Romance",
-  "Documentary",
-  "Thriller",
-  "Animation",
-  "Other",
-];
+const fieldClass = (hasError: boolean) =>
+  `bg-background/60 ${
+    hasError
+      ? "border-destructive focus-visible:ring-destructive/20"
+      : "border-border/50 focus:border-gold/40"
+  }`;
 
 interface FormErrors {
   title?: string;
@@ -284,13 +278,10 @@ export function UploadPage() {
           animate={{ opacity: 1, y: 0 }}
           className="mb-8"
         >
-          <div className="flex items-center gap-2 text-xs text-muted-foreground mb-3">
-            <Link to="/" className="hover:text-foreground transition-colors">
-              Browse
-            </Link>
-            <ChevronRight className="h-3 w-3" />
-            <span className="text-foreground">Upload Film</span>
-          </div>
+          <PageBreadcrumb
+            current="Upload Film"
+            className="flex items-center gap-2 text-xs text-muted-foreground mb-3"
+          />
           <div className="flex items-center gap-3">
             <div className="flex h-10 w-10 items-center justify-center rounded-full bg-gold/15 border border-gold/30">
               <Upload className="h-4.5 w-4.5 text-gold" size={18} />
@@ -325,14 +316,10 @@ export function UploadPage() {
                 exit={{ opacity: 0 }}
                 data-ocid="upload.error_state"
               >
-                <Alert variant="destructive">
-                  <AlertCircle className="h-4 w-4" />
-                  <AlertDescription>
-                    {uploadFilm.error instanceof Error
-                      ? uploadFilm.error.message
-                      : "Upload failed. Please try again."}
-                  </AlertDescription>
-                </Alert>
+                <ErrorAlert
+                  error={uploadFilm.error}
+                  fallback="Upload failed. Please try again."
+                />
               </motion.div>
             )}
           </AnimatePresence>
@@ -387,14 +374,10 @@ export function UploadPage() {
                     setErrors((p) => ({ ...p, title: undefined }));
                 }}
                 data-ocid="upload.title_input"
-                className={`bg-background/60 ${errors.title ? "border-destructive focus-visible:ring-destructive/20" : "border-border/50 focus:border-gold/40"}`}
+                className={fieldClass(!!errors.title)}
                 disabled={uploadFilm.isPending}
               />
-              {errors.title && (
-                <p className="text-xs text-destructive flex items-center gap-1">
-                  <AlertCircle className="h-3 w-3" /> {errors.title}
-                </p>
-              )}
+              <FieldError message={errors.title} />
             </div>
 
             {/* Description */}
@@ -413,14 +396,10 @@ export function UploadPage() {
                 }}
                 data-ocid="upload.description_textarea"
                 rows={4}
-                className={`resize-none bg-background/60 ${errors.description ? "border-destructive focus-visible:ring-destructive/20" : "border-border/50 focus:border-gold/40"}`}
+                className={`resize-none ${fieldClass(!!errors.description)}`}
                 disabled={uploadFilm.isPending}
               />
-              {errors.description && (
-                <p className="text-xs text-destructive flex items-center gap-1">
-                  <AlertCircle className="h-3 w-3" /> {errors.description}
-                </p>
-              )}
+              <FieldError message={errors.description} />
             </div>
 
             {/* Genre + Year row */}
@@ -453,11 +432,7 @@ export function UploadPage() {
                     ))}
                   </SelectContent>
                 </Select>
-                {errors.genre && (
-                  <p className="text-xs text-destructive flex items-center gap-1">
-                    <AlertCircle className="h-3 w-3" /> {errors.genre}
-                  </p>
-                )}
+                <FieldError message={errors.genre} />
               </div>
 
               {/* Release Year */}
@@ -478,14 +453,10 @@ export function UploadPage() {
                   data-ocid="upload.year_input"
                   min={1888}
                   max={new Date().getFullYear() + 5}
-                  className={`bg-background/60 ${errors.releaseYear ? "border-destructive focus-visible:ring-destructive/20" : "border-border/50 focus:border-gold/40"}`}
+                  className={fieldClass(!!errors.releaseYear)}
                   disabled={uploadFilm.isPending}
                 />
-                {errors.releaseYear && (
-                  <p className="text-xs text-destructive flex items-center gap-1">
-                    <AlertCircle className="h-3 w-3" /> {errors.releaseYear}
-                  </p>
-                )}
+                <FieldError message={errors.releaseYear} />
               </div>
             </div>
           </div>
@@ -514,11 +485,7 @@ export function UploadPage() {
                   }}
                   ocid="upload.poster_upload_button"
                 />
-                {errors.poster && (
-                  <p className="text-xs text-destructive flex items-center gap-1">
-                    <AlertCircle className="h-3 w-3" /> {errors.poster}
-                  </p>
-                )}
+                <FieldError message={errors.poster} />
               </div>
 
               {/* Video */}
@@ -538,11 +505,7 @@ export function UploadPage() {
                   }}
                   ocid="upload.video_upload_button"
                 />
-                {errors.video && (
-                  <p className="text-xs text-destructive flex items-center gap-1">
-                    <AlertCircle className="h-3 w-3" /> {errors.video}
-                  </p>
-                )}
+                <FieldError message={errors.video} />
               </div>
             </div>
           </div>
